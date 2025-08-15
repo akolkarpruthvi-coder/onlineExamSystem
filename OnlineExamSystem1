@@ -1,0 +1,265 @@
+// Online Examination System with Swing, Timer, Multi-Class Structure, and Profile Update
+
+import javax.swing.*;
+import java.awt.*;
+import java.awt.event.*;
+import java.util.ArrayList;
+
+// Main Class
+public class OnlineExamSystem {
+    public static void main(String[] args) {
+        SwingUtilities.invokeLater(LoginFrame::new);
+    }
+}
+
+// Login Frame
+class LoginFrame extends JFrame implements ActionListener {
+    JTextField userField;
+    JPasswordField passField;
+    JButton loginBtn;
+    static String currentUser = "student";
+    static String currentPass = "1234";
+
+    public LoginFrame() {
+        setTitle("Online Exam Login");
+        setSize(300, 200);
+        setLayout(new GridLayout(3, 2));
+
+        add(new JLabel("Username:"));
+        userField = new JTextField();
+        add(userField);
+
+        add(new JLabel("Password:"));
+        passField = new JPasswordField();
+        add(passField);
+
+        loginBtn = new JButton("Login");
+        loginBtn.addActionListener(this);
+        add(loginBtn);
+
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setVisible(true);
+        setLocationRelativeTo(null);
+    }
+
+    public void actionPerformed(ActionEvent e) {
+        String user = userField.getText();
+        String pass = new String(passField.getPassword());
+
+        if (user.equals(currentUser) && pass.equals(currentPass)) {
+            dispose();
+            new MenuFrame();
+        } else {
+            JOptionPane.showMessageDialog(this, "Invalid credentials!");
+        }
+    }
+}
+
+// Menu Frame
+class MenuFrame extends JFrame implements ActionListener {
+    JButton examBtn, updateProfileBtn, changePassBtn, logoutBtn;
+
+    public MenuFrame() {
+        setTitle("Main Menu");
+        setSize(300, 300);
+        setLayout(new GridLayout(4, 1));
+
+        examBtn = new JButton("Start Exam");
+        updateProfileBtn = new JButton("Update Profile");
+        changePassBtn = new JButton("Change Password");
+        logoutBtn = new JButton("Logout");
+
+        examBtn.addActionListener(this);
+        updateProfileBtn.addActionListener(this);
+        changePassBtn.addActionListener(this);
+        logoutBtn.addActionListener(this);
+
+        add(examBtn);
+        add(updateProfileBtn);
+        add(changePassBtn);
+        add(logoutBtn);
+
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setVisible(true);
+    }
+
+    public void actionPerformed(ActionEvent e) {
+        if (e.getSource() == examBtn) {
+            dispose();
+            new ExamFrame();
+        } else if (e.getSource() == updateProfileBtn) {
+            String newUser = JOptionPane.showInputDialog(this, "Enter new username:");
+            if (newUser != null && !newUser.trim().isEmpty()) {
+                LoginFrame.currentUser = newUser;
+                JOptionPane.showMessageDialog(this, "Username updated successfully!");
+            }
+        } else if (e.getSource() == changePassBtn) {
+            String newPass = JOptionPane.showInputDialog(this, "Enter new password:");
+            if (newPass != null && !newPass.trim().isEmpty()) {
+                LoginFrame.currentPass = newPass;
+                JOptionPane.showMessageDialog(this, "Password updated successfully!");
+            }
+        } else if (e.getSource() == logoutBtn) {
+            dispose();
+            new LoginFrame();
+        }
+    }
+}
+
+// Question Class
+class Question {
+    String question;
+    String[] options;
+    int correctAnswer;
+
+    public Question(String question, String[] options, int correctAnswer) {
+        this.question = question;
+        this.options = options;
+        this.correctAnswer = correctAnswer;
+    }
+}
+
+// Exam Frame
+class ExamFrame extends JFrame implements ActionListener {
+    ArrayList<Question> questions = new ArrayList<>();
+    int index = 0;
+    int score = 0;
+
+    JLabel questionLabel, timerLabel;
+    JRadioButton[] options = new JRadioButton[4];
+    ButtonGroup group;
+    JButton nextBtn, logoutBtn;
+    javax.swing.Timer timer;
+    int timeLeft = 30;
+
+    public ExamFrame() {
+        setTitle("Online Examination");
+        setSize(500, 300);
+        setLayout(new BorderLayout());
+
+        JPanel topPanel = new JPanel(new BorderLayout());
+        timerLabel = new JLabel("Time left: 30s");
+        topPanel.add(timerLabel, BorderLayout.EAST);
+
+        logoutBtn = new JButton("Logout");
+        logoutBtn.addActionListener(e -> {
+            timer.stop();
+            dispose();
+            new LoginFrame();
+        });
+        topPanel.add(logoutBtn, BorderLayout.WEST);
+        add(topPanel, BorderLayout.NORTH);
+
+        JPanel centerPanel = new JPanel(new GridLayout(5, 1));
+        questionLabel = new JLabel();
+        centerPanel.add(questionLabel);
+
+        group = new ButtonGroup();
+        for (int i = 0; i < 4; i++) {
+            options[i] = new JRadioButton();
+            group.add(options[i]);
+            centerPanel.add(options[i]);
+        }
+        add(centerPanel, BorderLayout.CENTER);
+
+        nextBtn = new JButton("Next");
+        nextBtn.addActionListener(this);
+        add(nextBtn, BorderLayout.SOUTH);
+
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setVisible(true);
+
+        loadQuestions();
+        loadQuestion(index);
+        startTimer();
+    }
+
+    void loadQuestions() {
+        questions.add(new Question("Java is a ___ language?",
+                new String[]{"High-level", "Low-level", "Middle-level", "None"}, 0));
+        questions.add(new Question("Which company developed Java?",
+                new String[]{"Microsoft", "Apple", "Sun Microsystems", "Google"}, 2));
+        questions.add(new Question("What is JVM?",
+                new String[]{"Java Visual Machine", "Java Virtual Machine", "Just Very Modern", "None"}, 1));
+        questions.add(new Question("Which one is a loop in Java?",
+                new String[]{"for", "switch", "break", "case"}, 0));
+    }
+
+    void loadQuestion(int i) {
+        if (i >= questions.size()) {
+            showResult();
+            return;
+        }
+        group.clearSelection();
+        Question q = questions.get(i);
+        questionLabel.setText("Q" + (i + 1) + ": " + q.question);
+        for (int j = 0; j < 4; j++) {
+            options[j].setText(q.options[j]);
+        }
+        timeLeft = 30;
+    }
+
+    void startTimer() {
+        timer = new javax.swing.Timer(1000, e -> {
+            timeLeft--;
+            timerLabel.setText("Time left: " + timeLeft + "s");
+            if (timeLeft <= 0) {
+                index++;
+                if (index < questions.size()) {
+                    loadQuestion(index);
+                    timeLeft = 30;
+                } else {
+                    timer.stop();
+                    showResult();
+                }
+            }
+        });
+        timer.start();
+    }
+
+    public void actionPerformed(ActionEvent e) {
+        Question current = questions.get(index);
+        for (int i = 0; i < 4; i++) {
+            if (options[i].isSelected() && i == current.correctAnswer) {
+                score++;
+            }
+        }
+        index++;
+        if (index < questions.size()) {
+            loadQuestion(index);
+        } else {
+            timer.stop();
+            showResult();
+        }
+    }
+
+    void showResult() {
+        dispose();
+        new ResultFrame(score, questions.size());
+    }
+}
+
+// Result Frame
+class ResultFrame extends JFrame {
+    public ResultFrame(int score, int total) {
+        setTitle("Result");
+        setSize(300, 150);
+        setLayout(new GridLayout(3, 1));
+
+        add(new JLabel("Your Score: " + score + "/" + total, SwingConstants.CENTER));
+        add(new JLabel(score >= total / 2 ? "Status: PASS" : "Status: FAIL", SwingConstants.CENTER));
+
+        JButton logoutBtn = new JButton("Logout");
+        logoutBtn.addActionListener(e -> {
+            dispose();
+            new LoginFrame();
+        });
+        add(logoutBtn);
+
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setLocationRelativeTo(null);
+        setVisible(true);
+    }
+}
